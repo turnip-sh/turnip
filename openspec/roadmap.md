@@ -28,6 +28,12 @@ To confirm in the pilot, each removed once confirmed:
   comment `/turnip diff` twice on the same commit. The second comment's
   row says the diff is already running, `turnip` stays passed, and the
   first plan's result updates it.
+- `fix-results-after-close` (archived 2026-12-17): merge a pull request
+  while its diff runs. The close comment lists the project as released
+  once its running diff finishes, and the diff's results comment
+  carries `Lock released: the pull request was closed while this diff
+  ran.`, offers no command, and ends with `This pull request is closed
+  and holds no locks.`
 
 ## Open changes
 
