@@ -164,3 +164,21 @@ is still fresh at apply).
   `kubernetes-namespace` condition in its role's trust policy, GKE
   Workload Identity, Azure federated credentials, IRSA's `sub` claim
   (found 2026-10-19 at the pilot's namespace move)
+- Merging the pull request once every Project is mutated: an opt-in
+  setting with which turnip merges the pull request after a mutating
+  command succeeds and the `turnip` check passes on the head, so every
+  Project the pull request touches is applied or has nothing to apply
+  (raised 2026-12-18). To settle: where the setting lives (an operator
+  setting, `turnip.yaml`, or both), the merge method, and whether
+  turnip merges the pull request itself or turns on GitHub's own
+  auto-merge, which also waits for the other required checks and
+  reviews. It needs the GitHub App's Contents permission raised from
+  read to write. An apply of an earlier commit's plan never triggers
+  it, since that apply does not count toward the head's verdict
+  (`merge-check`)
+- A `/turnip rebase` command that brings the pull request's branch up
+  to date with its base, by merge or rebase, through the same Contents
+  write permission (raised 2026-12-18). The new head is planned again
+  automatically and starts with an empty `turnip` record, so a rebase
+  belongs before the apply. A fork's branch can be updated only when
+  its author allows edits by maintainers
