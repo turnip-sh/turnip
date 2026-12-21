@@ -39,7 +39,7 @@ To confirm in the pilot, each removed once confirmed:
 
 | Change | What it does | Depends on | Stage |
 |---|---|---|---|
-| [`fix-invalid-config-check-on-comment`](changes/fix-invalid-config-check-on-comment/) | a comment that finds an invalid `turnip.yaml` marks the `turnip` check, as a push does | | proposal |
+| [`fix-invalid-config-check-on-comment`](changes/fix-invalid-config-check-on-comment/) | a comment that finds an invalid `turnip.yaml` marks the `turnip` check, as a push does, and a later valid read clears the mark | | specs |
 | [`helmfile-hook-policy`](changes/helmfile-hook-policy/) | an operator setting that refuses helmfiles declaring hooks | | proposal |
 | [`operation-scheduling`](changes/operation-scheduling/) | a cap on how many Operations run at once, with a fair queue, and per-Project dependencies that order applies | `fix-invalid-config-check-on-comment` | proposal |
 | [`runner-pod-resources`](changes/runner-pod-resources/) | CPU, memory and ephemeral-storage sizes for every Runner Pod, each request equal to its limit, from the Server and (when permitted) `turnip.yaml`; a configurable start timeout for a node an autoscaler adds | | proposal |

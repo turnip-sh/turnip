@@ -24,7 +24,11 @@ check, which is true today only on the automatic path.
   record as having an invalid configuration**, and publishes the
   `turnip` check, as the automatic path does. The check fails with the
   title `invalid turnip.yaml` and the summary it has today. The reply is
-  unchanged.
+  unchanged. The mark outranks every Outcome, as it does today, so a
+  comment that finds an already applied commit's file invalid (a Server
+  setting changed since) turns its green check red: the file cannot be
+  used by this Server, and merging it would break the next pull
+  request's plan.
 - **The rule is unchanged where the comment never reads the file:** a
   comment whose commands are all `unlock`, and a comment refused before
   the read (a closed pull request, a fork).
@@ -45,6 +49,13 @@ check, which is true today only on the automatic path.
   plan succeeds, and so does a file a Server setting refused and a
   later setting permits. The check follows the latest read of the
   configuration at that commit.
+- **A cleared record that holds no Project yet shows `no projects
+  planned yet`**, in progress, with the summary `No project has been
+  planned on this commit yet.` (found writing the specs, 2026-12-21).
+  It is what a check shows between the clearing and the plan's result
+  when the mark came from a failed fetch, since nothing was planned.
+  Without the row the verdict's last row would title it `0/0 projects
+  up to date`, a title no check shows today.
 
 ## What you'll see
 
@@ -63,7 +74,7 @@ the file and plans it:
 | | `turnip` check |
 |---|---|
 | Today | still failed, `invalid turnip.yaml`, until the next push, whatever the plan finds |
-| After | the mark is cleared, and the check shows the plan's Outcome |
+| After | in progress, `no projects planned yet`, while the plan runs; then the plan's Outcome, for example in progress, `0/1 projects up to date`, when it finds changes |
 
 ## Not in this change
 
@@ -83,10 +94,12 @@ None.
 
 ### Modified Capabilities
 
-- `merge-check`: "Whole-commit facts from the automatic plan". A
-  comment that finds the configuration invalid marks the head's record
-  too, a read on either path that finds it valid clears the mark, and
-  the scenario that states today's gap is reversed.
+- `merge-check`:
+  - "Whole-commit facts from the automatic plan", renamed "Whole-commit
+    facts": a comment that finds the configuration invalid marks the
+    head's record too, a read on either path that finds it valid clears
+    the mark, and the scenario that states today's gap is reversed;
+  - "The verdict": the `no projects planned yet` row.
 - `configuration`: "Replies for a missing, invalid or unreadable
   configuration". The comment path marks an invalid configuration for
   the `turnip` check, as the automatic path does, and leaves the check
@@ -100,13 +113,14 @@ None.
     the helper the automatic path uses;
   - `prstatus.go`: a way to clear the mark, used by every read that
     finds the configuration valid;
+  - `verdict.go`: the `no projects planned yet` row;
   - tests for the draft case, a failed fetch on the comment path, the
     unread cases (all `unlock`, closed, fork), a missing file, and a
     valid read clearing a mark on each path.
 - `docs/using/troubleshooting.md` and `docs/using/pull-requests.md`
   already describe an invalid configuration failing the check on either
-  path. They gain the draft case, and that a later valid read clears
-  the mark.
+  path. They gain the draft case, that a later valid read clears the
+  mark, and the `no projects planned yet` row of the check's states.
 
 ## Dependencies
 
