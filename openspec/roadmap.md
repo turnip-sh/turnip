@@ -34,14 +34,17 @@ To confirm in the pilot, each removed once confirmed:
   carries `Lock released: the pull request was closed while this diff
   ran.`, offers no command, and ends with `This pull request is closed
   and holds no locks.`
+- `fix-invalid-config-check-on-comment` (archived 2026-12-21): on a
+  draft pull request, break `turnip.yaml` and comment `/turnip diff`.
+  The `turnip` check fails as `invalid turnip.yaml`, where before it
+  stayed "Expected".
 
 ## Open changes
 
 | Change | What it does | Depends on | Stage |
 |---|---|---|---|
-| [`fix-invalid-config-check-on-comment`](changes/fix-invalid-config-check-on-comment/) | a comment that finds an invalid `turnip.yaml` marks the `turnip` check, as a push does, and a later valid read clears the mark | | specs |
 | [`helmfile-hook-policy`](changes/helmfile-hook-policy/) | an operator setting that refuses helmfiles declaring hooks | | proposal |
-| [`operation-scheduling`](changes/operation-scheduling/) | a cap on how many Operations run at once, with a fair queue, and per-Project dependencies that order applies | `fix-invalid-config-check-on-comment` | proposal |
+| [`operation-scheduling`](changes/operation-scheduling/) | a cap on how many Operations run at once, with a fair queue, and per-Project dependencies that order applies | | proposal |
 | [`runner-pod-resources`](changes/runner-pod-resources/) | CPU, memory and ephemeral-storage sizes for every Runner Pod, each request equal to its limit, from the Server and (when permitted) `turnip.yaml`; a configurable start timeout for a node an autoscaler adds | | proposal |
 | [`runner-server-tls`](changes/runner-server-tls/) | TLS on the Runner's gRPC channel, and a Runner that verifies the Server; where the certificate comes from is still open | | proposal |
 | [`signed-images`](changes/signed-images/) | every published image signed with the release workflow's identity, with a signed SBOM per architecture | | proposal |

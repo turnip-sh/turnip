@@ -6,7 +6,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Whole-commit facts
-When a read of a commit's configuration finds it invalid, on the automatic path or on the comment path, the Server SHALL mark the commit's record as having an invalid configuration. The automatic plan SHALL also mark it when it fails to fetch the configuration for any reason other than the file being absent. On the comment path, a failed fetch or an absent file SHALL leave the record's configuration state as it was. A comment reads the configuration of the pull request's head commit and marks that commit's record; a comment that does not read the configuration, because its commands are all `unlock` or it was refused before the read, SHALL change none of these facts.
+When a read of a commit's configuration finds it invalid, on the automatic path or on the comment path, the Server SHALL mark the commit's record as having an invalid configuration. The automatic plan SHALL also mark it when it fails to fetch the configuration for any reason other than the file being absent. On the comment path, a failed fetch or an absent file SHALL leave the record's configuration state as it was. A comment reads the configuration of the pull request's head commit and marks that commit's record; a comment that does not read the configuration, because its commands are all `unlock` or it was refused before the read, SHALL change none of these facts. Nor SHALL a mutating command's read of the configuration at the commit its plan ran at (see the `configuration` capability): a failure there refuses that command's Project instead.
 
 When a read on either path finds the configuration valid on a commit whose record is marked invalid, the Server SHALL clear the mark, so the record's configuration state is what the latest read at that commit found. A valid read on a commit whose record is not marked SHALL change nothing.
 
@@ -41,6 +41,10 @@ Each mark, and each clearing of one, SHALL be published at once (see "When the c
 #### Scenario: A comment that does not read the configuration
 - **WHEN** only `/turnip unlock` is commented on a pull request whose `turnip.yaml` is invalid
 - **THEN** the record is not marked and the `turnip` check is left as it was
+
+#### Scenario: An apply reads its plan's commit
+- **WHEN** `web` was planned at commit A, a push made commit B the head, and `/turnip apply web` finds commit A's `turnip.yaml` invalid
+- **THEN** the apply is refused for `web`, and commit A's record is not marked
 
 #### Scenario: A later comment clears the mark
 - **WHEN** the automatic plan's fetch failed with a GitHub API error, so the check failed with the title `invalid turnip.yaml`, and `/turnip diff` is then commented on the same commit and reads a valid configuration

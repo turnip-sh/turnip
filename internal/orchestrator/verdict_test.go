@@ -64,7 +64,7 @@ func TestVerdictFor(t *testing.T) {
 		{
 			name:   "an empty record is not success",
 			st:     prStatus{Projects: map[string]ProjectEntry{}},
-			status: "in_progress", title: "0/0 projects up to date",
+			status: "in_progress", title: "no projects planned yet",
 		},
 	}
 	for _, tc := range cases {
@@ -82,6 +82,18 @@ func TestVerdictFor_Precedence(t *testing.T) {
 	st := statusWith(map[string]Outcome{"web": OutcomeApplied})
 	st.ConfigInvalid = true
 	assert.Equal(t, "invalid turnip.yaml", verdictFor(st).Title)
+
+	// An invalid record with no Project still fails; an Empty one with no
+	// Project is still skipped; a bare one is in progress with its summary.
+	v0 := verdictFor(prStatus{ConfigInvalid: true, Projects: map[string]ProjectEntry{}})
+	assert.Equal(t, "failure", v0.Conclusion)
+	v0 = verdictFor(prStatus{Empty: true, Projects: map[string]ProjectEntry{}})
+	assert.Equal(t, "skipped", v0.Conclusion)
+	v0 = verdictFor(prStatus{Projects: map[string]ProjectEntry{}})
+	assert.Equal(t, "in_progress", v0.Status)
+	assert.Empty(t, v0.Conclusion)
+	assert.Equal(t, "no projects planned yet", v0.Title)
+	assert.Equal(t, "No project has been planned on this commit yet.", v0.Summary)
 
 	// A Project planned by name after an empty match stops the skip
 	// (Requirement 3.3).

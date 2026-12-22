@@ -39,6 +39,9 @@ a draft behaves like any other: it takes the project's lock, stores its
 plan data, and can be applied or unlocked. Being a draft changes *when
 turnip acts on its own*, never what you can ask it to do.
 
+A comment on a draft that finds `turnip.yaml` invalid fails the `turnip`
+check as `invalid turnip.yaml`, just as a push to a ready pull request does.
+
 This is not configurable. There is no setting to turn automatic plans on
 for drafts, so it isn't worth looking for one.
 
@@ -242,6 +245,7 @@ unapplied at merge would stay unapplied.
 |---|---|---|
 | No project's files changed | `skipped`: passes; there is nothing to plan | `no projects affected` |
 | Plans ran, nothing applied yet | **nothing**: GitHub shows the required check as "Expected — Waiting for status to be reported", which blocks the merge without a red ❌ | (none) |
+| `turnip.yaml` was invalid, a later read found it valid, and no project has been planned on the commit since | in progress | `no projects planned yet` |
 | Some projects up to date, others waiting | in progress | `1/3 projects up to date` |
 | Every project applied, or its plan found nothing to apply | `success` | `3/3 projects up to date` |
 | An apply (or `sync`) failed | `failure` | `2/3 projects up to date, 1 failed` |

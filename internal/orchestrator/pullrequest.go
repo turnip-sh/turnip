@@ -85,6 +85,10 @@ func (o *Orchestrator) HandlePullRequest(ctx context.Context, event *github.Webh
 
 func (o *Orchestrator) handlePlanTrigger(ctx context.Context, client github.GitHubClient, event *github.WebhookEvent) error {
 	cfg, err := fetchConfig(ctx, client, event.Repository.Owner, event.Repository.Name, event.PullRequest.HeadSHA, o.catalog)
+	// The read is applied before anything else, the missing-file return
+	// included: an invalid or unreadable file fails the required `turnip`
+	// check, a valid one clears an earlier failure.
+	o.recordConfigRead(ctx, client, prRefFor(event), classifyConfigRead(err), true)
 	if err != nil {
 		// A repository with no turnip.yaml anywhere hasn't opted into
 		// turnip, and this handler runs on every PR open and every push
@@ -102,10 +106,8 @@ func (o *Orchestrator) handlePlanTrigger(ctx context.Context, client github.GitH
 		if errors.Is(err, ErrConfigMissing) {
 			return nil
 		}
-		// An invalid configuration is the author's to fix, so a required
-		// `turnip` check fails for it, rather than waiting forever with the
-		// reason only in the comment (aggregate-check-run Requirement 7.1).
-		o.markAutomaticVerdict(ctx, client, prRefFor(event), o.records.MarkConfigInvalid)
+		// The check was failed above by recordConfigRead; the comment
+		// carries the reason.
 		_, postErr := client.PostComment(ctx, event.Repository.Owner, event.Repository.Name, event.PullRequest.Number, configErrorComment(err))
 		return postErr
 	}
@@ -120,7 +122,7 @@ func (o *Orchestrator) handlePlanTrigger(ctx context.Context, client github.GitH
 		// Nothing to plan is reported, as `skipped`: without it, requiring
 		// `turnip` would block every pull request that touches no Project
 		// (aggregate-check-run Requirement 6.3).
-		o.markAutomaticVerdict(ctx, client, prRefFor(event), o.records.MarkEmpty)
+		o.markWholeCommitFact(ctx, client, prRefFor(event), o.records.MarkEmpty)
 		return nil
 	}
 
@@ -141,11 +143,12 @@ func (o *Orchestrator) handlePlanTrigger(ctx context.Context, client github.GitH
 	}, nil)
 }
 
-// markAutomaticVerdict records a whole-commit fact the automatic plan found
-// — an invalid configuration, or nothing affected — and publishes it.
-// There is no comment for a failure here to join, so it is logged; the
-// next trigger or push on the pull request publishes again.
-func (o *Orchestrator) markAutomaticVerdict(ctx context.Context, client github.GitHubClient, ref prRef, mark func(context.Context, prRef) error) {
+// markWholeCommitFact records a whole-commit fact (an invalid
+// configuration, or nothing affected) and publishes it. Both the automatic
+// plan and a trigger comment use it. A failure is only logged, on either
+// path, as merge-check specifies for these marks; the next trigger or push
+// on the pull request publishes again.
+func (o *Orchestrator) markWholeCommitFact(ctx context.Context, client github.GitHubClient, ref prRef, mark func(context.Context, prRef) error) {
 	err := mark(ctx, ref)
 	if err == nil {
 		err = o.publishAggregate(ctx, client, ref)

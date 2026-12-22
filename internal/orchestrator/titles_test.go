@@ -32,6 +32,7 @@ func TestTitles(t *testing.T) {
 		"aggregate":                 {aggregateTitle(1, 2, 0), "1/2 projects up to date"},
 		"aggregate with a failure":  {aggregateTitle(1, 2, 1), "1/2 projects up to date, 1 failed"},
 		"nothing affected":          {noProjectsAffectedTitle(), "no projects affected"},
+		"nothing planned yet":       {noProjectsPlannedTitle(), "no projects planned yet"},
 		"invalid configuration":     {invalidConfigTitle(), "invalid turnip.yaml"},
 		"lock wait":                 {lockWaitTitle(5), "locked by PR #5, re-plan once it's released"},
 		"lock wait, holder unknown": {lockWaitTitle(0), "locked by another pull request, re-plan once it's released"},

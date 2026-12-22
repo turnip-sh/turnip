@@ -165,3 +165,58 @@ func TestPRStatus_BlockedByAndSettingRoundTrip(t *testing.T) {
 	assert.Equal(t, refused, st.Projects["api"])
 	assert.False(t, st.Mutated, "a refusal ran nothing")
 }
+
+func TestClearConfigInvalid_ClearsTheMark(t *testing.T) {
+	client := newTestRedisClient(t)
+	store := newRecordStore(client)
+	ctx := context.Background()
+
+	require.NoError(t, store.MarkConfigInvalid(ctx, testRef))
+	before, err := store.ReadPRStatus(ctx, testRef)
+	require.NoError(t, err)
+	require.True(t, before.ConfigInvalid)
+	require.NoError(t, client.Expire(ctx, prStatusKey(testRef), time.Minute).Err())
+
+	cleared, err := store.ClearConfigInvalid(ctx, testRef)
+	require.NoError(t, err)
+	assert.True(t, cleared)
+
+	after, err := store.ReadPRStatus(ctx, testRef)
+	require.NoError(t, err)
+	assert.False(t, after.ConfigInvalid)
+	assert.Equal(t, before.Version+1, after.Version)
+	assert.Equal(t, prStatusTTL, client.TTL(ctx, prStatusKey(testRef)).Val())
+}
+
+func TestClearConfigInvalid_NoMarkChangesNothing(t *testing.T) {
+	client := newTestRedisClient(t)
+	store := newRecordStore(client)
+	ctx := context.Background()
+
+	require.NoError(t, store.WriteOutcome(ctx, testRef, "web", ProjectEntry{Outcome: OutcomeAwaitingApply}))
+	before, err := store.ReadPRStatus(ctx, testRef)
+	require.NoError(t, err)
+
+	cleared, err := store.ClearConfigInvalid(ctx, testRef)
+	require.NoError(t, err)
+	assert.False(t, cleared)
+
+	after, err := store.ReadPRStatus(ctx, testRef)
+	require.NoError(t, err)
+	assert.Equal(t, before.Version, after.Version)
+	assert.Equal(t, before.Projects, after.Projects)
+}
+
+func TestClearConfigInvalid_NoRecordCreatesNothing(t *testing.T) {
+	client := newTestRedisClient(t)
+	store := newRecordStore(client)
+	ctx := context.Background()
+
+	cleared, err := store.ClearConfigInvalid(ctx, testRef)
+	require.NoError(t, err)
+	assert.False(t, cleared)
+
+	n, err := client.Exists(ctx, prStatusKey(testRef)).Result()
+	require.NoError(t, err)
+	assert.Zero(t, n)
+}
