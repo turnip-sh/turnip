@@ -34,14 +34,17 @@ To confirm in the pilot, each removed once confirmed:
   carries `Lock released: the pull request was closed while this diff
   ran.`, offers no command, and ends with `This pull request is closed
   and holds no locks.`
+- `fix-invalid-config-check-on-comment` (archived 2026-12-21): on a
+  draft pull request, break `turnip.yaml` and comment `/turnip diff`.
+  The `turnip` check fails as `invalid turnip.yaml`, where before it
+  stayed "Expected".
 
 ## Open changes
 
 | Change | What it does | Depends on | Stage |
 |---|---|---|---|
-| [`fix-invalid-config-check-on-comment`](changes/fix-invalid-config-check-on-comment/) | a comment that finds an invalid `turnip.yaml` marks the `turnip` check, as a push does | | proposal |
 | [`helmfile-hook-policy`](changes/helmfile-hook-policy/) | an operator setting that refuses helmfiles declaring hooks | | proposal |
-| [`operation-scheduling`](changes/operation-scheduling/) | a cap on how many Operations run at once, with a fair queue, and per-Project dependencies that order applies | `fix-invalid-config-check-on-comment` | proposal |
+| [`operation-scheduling`](changes/operation-scheduling/) | a cap on how many Operations run at once, with a fair queue, and per-Project dependencies that order applies | | proposal |
 | [`runner-pod-resources`](changes/runner-pod-resources/) | CPU, memory and ephemeral-storage sizes for every Runner Pod, each request equal to its limit, from the Server and (when permitted) `turnip.yaml`; a configurable start timeout for a node an autoscaler adds | | proposal |
 | [`runner-server-tls`](changes/runner-server-tls/) | TLS on the Runner's gRPC channel, and a Runner that verifies the Server; where the certificate comes from is still open | | proposal |
 | [`signed-images`](changes/signed-images/) | every published image signed with the release workflow's identity, with a signed SBOM per architecture | | proposal |
@@ -164,3 +167,21 @@ is still fresh at apply).
   `kubernetes-namespace` condition in its role's trust policy, GKE
   Workload Identity, Azure federated credentials, IRSA's `sub` claim
   (found 2026-10-19 at the pilot's namespace move)
+- Merging the pull request once every Project is mutated: an opt-in
+  setting with which turnip merges the pull request after a mutating
+  command succeeds and the `turnip` check passes on the head, so every
+  Project the pull request touches is applied or has nothing to apply
+  (raised 2026-12-18). To settle: where the setting lives (an operator
+  setting, `turnip.yaml`, or both), the merge method, and whether
+  turnip merges the pull request itself or turns on GitHub's own
+  auto-merge, which also waits for the other required checks and
+  reviews. It needs the GitHub App's Contents permission raised from
+  read to write. An apply of an earlier commit's plan never triggers
+  it, since that apply does not count toward the head's verdict
+  (`merge-check`)
+- A `/turnip rebase` command that brings the pull request's branch up
+  to date with its base, by merge or rebase, through the same Contents
+  write permission (raised 2026-12-18). The new head is planned again
+  automatically and starts with an empty `turnip` record, so a rebase
+  belongs before the apply. A fork's branch can be updated only when
+  its author allows edits by maintainers

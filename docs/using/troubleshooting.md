@@ -50,7 +50,10 @@ error with a line number, instead of a plan.
 - **Invalid project configuration**: the comment names the specific
   project and the validation error (e.g. a project missing its required
   `directory`). Fix that project's entry. Every one of these fails the
-  `turnip` check as `invalid turnip.yaml`.
+  `turnip` check as `invalid turnip.yaml`, whether a push or a comment
+  found it. A failed fetch of the file fails the check only on a push.
+  A later read that finds the file valid (a comment, or the pull request
+  reopened or marked ready on the same commit) clears it.
 
 `/turnip unlock` still works while the configuration is missing or
 invalid, since it never reads the file. If a broken change left a plan's
@@ -306,7 +309,8 @@ something unexpected. What each state means is in
   design. `turnip` appears with the first apply; until then the pull
   request is under review, and the check blocks without being red. Apply
   (or sync) each project to move it. A configuration problem the author
-  has to fix is the exception: it shows at once, red (an invalid
+  has to fix is the exception: it shows at once, red, until a later
+  read finds it fixed (an invalid
   `turnip.yaml`, under [Configuration errors](#configuration-errors), or
   the `not permitted` entry below).
 - **Stuck in progress after everything was applied**: look at the check's

@@ -146,6 +146,9 @@ func (o *Orchestrator) HandleIssueComment(ctx context.Context, event *github.Web
 	var sel *selection
 	if needsConfig {
 		cfg, err := fetchConfig(ctx, client, owner, repoName, pr.HeadSHA, o.catalog)
+		// The ref is the one executeOne records on, so a comment's read
+		// updates the same record the commit's plans do.
+		o.recordConfigRead(ctx, client, prRef{Owner: owner, Repo: repoName, PRNumber: pr.Number, HeadSHA: pr.HeadSHA}, classifyConfigRead(err), false)
 		if err != nil {
 			configReply = configErrorComment(err)
 		} else {

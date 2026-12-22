@@ -69,3 +69,31 @@ func assertNothingNestedInsideAlert(t *testing.T, body string) {
 		assert.NotContainsf(t, line, "<details", "details block nested inside the alert: %q", line)
 	}
 }
+
+func TestConfigRead_NilErrorIsValid(t *testing.T) {
+	assert.Equal(t, configValid, classifyConfigRead(nil))
+}
+
+func TestConfigRead_MissingFromErrConfigMissing(t *testing.T) {
+	err := fmt.Errorf("%w: acme/web@abc", ErrConfigMissing)
+	assert.Equal(t, configMissing, classifyConfigRead(err))
+	assert.Equal(t, configMissing, classifyConfigRead(fmt.Errorf("reading: %w", err)))
+}
+
+func TestConfigRead_InvalidFromParseOrValidationError(t *testing.T) {
+	_, err := config.Parse([]byte("schemaVersion: v1alpha3\nprojects:\n  - name: broken\n"), testCatalog())
+	require.Error(t, err)
+	assert.Equal(t, configInvalid, classifyConfigRead(err))
+	assert.Equal(t, configInvalid, classifyConfigRead(fmt.Errorf("reading: %w", err)))
+
+	_, err = config.Parse([]byte("projects: [unclosed"), testCatalog())
+	require.Error(t, err)
+	assert.Equal(t, configInvalid, classifyConfigRead(err))
+	assert.Equal(t, configInvalid, classifyConfigRead(fmt.Errorf("reading: %w", err)))
+}
+
+func TestConfigRead_FetchFailedFromAnyOtherError(t *testing.T) {
+	err := errors.New("rate limit exceeded")
+	assert.Equal(t, configFetchFailed, classifyConfigRead(err))
+	assert.Equal(t, configFetchFailed, classifyConfigRead(fmt.Errorf("reading: %w", err)))
+}

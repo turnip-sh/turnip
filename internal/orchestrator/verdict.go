@@ -69,6 +69,12 @@ func verdictFor(st prStatus) aggregateVerdict {
 			Title:   noProjectsAffectedTitle(),
 			Summary: "No project's files changed in this pull request, so there is nothing to plan or apply.",
 		}
+	case len(names) == 0:
+		return aggregateVerdict{
+			Status:  "in_progress",
+			Title:   noProjectsPlannedTitle(),
+			Summary: "No project has been planned on this commit yet.",
+		}
 	case len(refused) > 0:
 		// The first by name, which is also the first line of the summary
 		// beneath it.

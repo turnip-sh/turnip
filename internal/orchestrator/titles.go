@@ -160,6 +160,10 @@ func noProjectsAffectedTitle() string {
 	return "no projects affected"
 }
 
+func noProjectsPlannedTitle() string {
+	return "no projects planned yet"
+}
+
 func invalidConfigTitle() string {
 	return "invalid turnip.yaml"
 }

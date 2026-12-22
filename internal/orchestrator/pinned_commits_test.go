@@ -310,6 +310,13 @@ projects:
 `),
 			reason: `reading the configuration at aaaaaaa: project "helm-a" is not declared there`,
 		},
+		{
+			// fix-invalid-config-check-on-comment: a read at the plan's
+			// commit marks nothing, since that commit is no longer the head.
+			name:   "invalid",
+			config: []byte("projects: ["),
+			reason: "reading the configuration at aaaaaaa: ",
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			o, locks, client, jobsClient := pinnedOrchestrator(t)
@@ -336,6 +343,8 @@ projects:
 			after, err := o.records.ReadPRStatus(ctx, ref)
 			require.NoError(t, err)
 			assert.Equal(t, before.Projects, after.Projects, "the turnip record is unchanged")
+			assert.False(t, after.ConfigInvalid, "the plan commit's record is not marked")
+			assert.Equal(t, before.Version, after.Version)
 			s, err := locks.Snapshot(ctx, sitesKey)
 			require.NoError(t, err)
 			require.NotNil(t, s)

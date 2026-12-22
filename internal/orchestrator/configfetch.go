@@ -65,30 +65,61 @@ func fetchConfig(ctx context.Context, client github.GitHubClient, owner, repo, h
 	return nil, fmt.Errorf("%w: %s/%s@%s", ErrConfigMissing, owner, repo, headSHA)
 }
 
+// configRead is what reading a repository's configuration at a commit
+// found. One classification serves both the comment text and the
+// merge-check verdict, so the two cannot disagree about a read.
+type configRead int
+
+const (
+	// configValid: the file exists and parses.
+	configValid configRead = iota
+	// configMissing: no accepted location holds a file.
+	configMissing
+	// configInvalid: the file exists but does not parse or validate.
+	configInvalid
+	// configFetchFailed: turnip could not read the file at all.
+	configFetchFailed
+)
+
+// classifyConfigRead maps fetchConfig's error to a configRead. A nil
+// error is configValid; a wrapped error classifies like the error it
+// wraps.
+func classifyConfigRead(err error) configRead {
+	if err == nil {
+		return configValid
+	}
+	if errors.Is(err, ErrConfigMissing) {
+		return configMissing
+	}
+	var parseErr *config.ParseError
+	var validationErrs config.ValidationErrors
+	if errors.As(err, &parseErr) || errors.As(err, &validationErrs) {
+		return configInvalid
+	}
+	return configFetchFailed
+}
+
 // configErrorComment renders a fetchConfig failure into a PR comment body
 // (Requirement 1.2-1.4).
 func configErrorComment(err error) string {
-	if errors.Is(err, ErrConfigMissing) {
+	switch classifyConfigRead(err) {
+	case configMissing:
 		// GitHub alert syntax: renders as a highlighted "Warning" callout
 		// rather than plain text. The "> " prefix is required on every
 		// line of the block, including the marker line.
 		return "> [!WARNING]\n" +
 			"> No turnip configuration was found in this repository (checked " +
 			configFilePathList("`") + ")."
-	}
-
-	// WARNING, not CAUTION: the repository opted into turnip and its
-	// config is broken, but nothing is in a bad state and the author can
-	// fix it themselves. CAUTION is reserved for failures that need an
-	// operator or leave something behind.
-	//
-	// Everything after the alert block is deliberately outside it: GitHub
-	// alerts don't render when another element (a code fence, a
-	// <details>) is nested inside them — the block degrades into literal
-	// "[!WARNING]" text.
-	var parseErr *config.ParseError
-	var validationErrs config.ValidationErrors
-	if errors.As(err, &parseErr) || errors.As(err, &validationErrs) {
+	case configInvalid:
+		// WARNING, not CAUTION: the repository opted into turnip and its
+		// config is broken, but nothing is in a bad state and the author
+		// can fix it themselves. CAUTION is reserved for failures that
+		// need an operator or leave something behind.
+		//
+		// Everything after the alert block is deliberately outside it:
+		// GitHub alerts don't render when another element (a code fence,
+		// a <details>) is nested inside them, and the block degrades into
+		// literal "[!WARNING]" text.
 		return "> [!WARNING]\n" +
 			"> The turnip configuration is invalid, so no operations ran.\n\n" +
 			fmt.Sprintf("```\n%s\n```", err.Error())

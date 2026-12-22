@@ -78,10 +78,10 @@ written from them.
   Both decide when an Operation is admitted; the queue and the
   dependency rules build on how a running Operation holds its Lock,
   which that change settled.
-- **Depends on `fix-invalid-config-check-on-comment`.** An invalid
-  dependency graph is reported as any invalid `turnip.yaml` is, which
-  on the comment path fails the `turnip` check only once that change
-  lands.
+- **No longer depends on `fix-invalid-config-check-on-comment`**,
+  archived 2026-12-21. An invalid dependency graph is reported as any
+  invalid `turnip.yaml` is, which now fails the `turnip` check on the
+  comment path too.
 - **No longer depends on `runner-timeouts`**, archived 2026-11-05
   without completing queued checks stranded by a replica that stopped;
   whether this change does is decided in its design (see Not in this

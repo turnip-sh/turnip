@@ -157,6 +157,32 @@ func (s *recordStore) MarkConfigInvalid(ctx context.Context, ref prRef) error {
 	return s.writePRStatus(ctx, ref, true, prStatusConfig, "invalid")
 }
 
+// clearConfigInvalidScript deletes the invalid-config mark, bumps the
+// version and refreshes the TTL, only when the record holds the mark. It
+// returns before EXPIRE otherwise, so an absent key is never created.
+// KEYS[1] is the record, ARGV[1] the TTL in seconds.
+const clearConfigInvalidScript = `
+if redis.call('HDEL', KEYS[1], 'm:config') == 0 then return 0 end
+redis.call('HINCRBY', KEYS[1], 'm:version', 1)
+redis.call('EXPIRE', KEYS[1], ARGV[1])
+return 1
+`
+
+// ClearConfigInvalid removes the invalid-config mark from this commit's
+// record when it holds one, and reports whether it did. One script, so the
+// deletion, the version bump and the TTL refresh happen together or not at
+// all, and a record that does not exist is not created. The version moves
+// only when the verdict can change, so other replicas' publishers see no
+// change that is not one.
+func (s *recordStore) ClearConfigInvalid(ctx context.Context, ref prRef) (cleared bool, err error) {
+	key := prStatusKey(ref)
+	res, err := s.client.Eval(ctx, clearConfigInvalidScript, []string{key}, int64(prStatusTTL/time.Second)).Int()
+	if err != nil {
+		return false, fmt.Errorf("orchestrator: clearing invalid configuration on %s: %w", key, err)
+	}
+	return res == 1, nil
+}
+
 // MarkEmpty records that the automatic plan matched no Project on this
 // commit (Requirement 6.3).
 func (s *recordStore) MarkEmpty(ctx context.Context, ref prRef) error {
